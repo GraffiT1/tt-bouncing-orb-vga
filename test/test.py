@@ -23,6 +23,9 @@ from cocotb.utils import get_sim_time
 from model import H_ACTIVE, H_TOTAL, V_ACTIVE, V_TOTAL, OrbModel, write_png
 
 CLK_PS = 39722  # 25.175 MHz pixel clock
+# Clocks from the release of rst_n to the first pixel on the pins:
+# two for the reset synchroniser plus one extra pixel-pipeline stage.
+RESET_LATENCY = 3
 H_SYNC_START, H_SYNC_LEN = 656, 96
 V_SYNC_START, V_SYNC_LEN = 490, 2
 
@@ -85,7 +88,8 @@ async def check_frame(dut, model, name, bg_mode_for_line=lambda y: 0, mute=False
                     )
             if x < H_ACTIVE:
                 row.append(rgb)
-        audio = int(dut.uio_out.value) >> 7
+            if x == H_ACTIVE // 2:
+                audio = int(dut.uio_out.value) >> 7
         assert audio == model.audio(y, mute), f"{name}: audio={audio} on line {y}"
         rows.append(row)
 
@@ -98,7 +102,9 @@ async def check_frame(dut, model, name, bg_mode_for_line=lambda y: 0, mute=False
 async def test_first_frame(dut):
     """The very first frame after reset: every pixel, hsync, and all four backgrounds."""
     model = await start(dut)
-    # Reset leaves the beam at (0, 0), so the frame can be checked straight away.
+    # Reset leaves the beam at (0, 0), so the first frame can be checked directly.
+    for _ in range(RESET_LATENCY):
+        await FallingEdge(dut.clk)
     await check_frame(dut, model, "frame0_all_backgrounds", lambda y: (y // 120) % 4)
     assert int(dut.uio_oe.value) == 0x80, "only uio[7] (audio) may be an output"
 

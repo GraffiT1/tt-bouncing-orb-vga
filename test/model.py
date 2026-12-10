@@ -12,7 +12,8 @@ import zlib
 H_ACTIVE, V_ACTIVE = 640, 480
 H_TOTAL, V_TOTAL = 800, 525
 RADIUS = 24
-X_MIN, X_MAX, FLOOR = RADIUS, H_ACTIVE - RADIUS, V_ACTIVE - RADIUS
+# The orb covers the 50 pixels from (centre - 25) to (centre + 24) on each axis.
+X_MIN, X_MAX, FLOOR = RADIUS + 1, H_ACTIVE - RADIUS - 1, V_ACTIVE - RADIUS - 1
 KICK, BEEP_LEN = 14, 6
 
 
@@ -39,7 +40,7 @@ class OrbModel:
         next_y = self.ball_y + self.vel_y
         hit_floor = self.vel_y >= 0 and next_y >= FLOOR
         odd = self.frame & 1
-        self.frame = (self.frame + 1) & 0xFF
+        self.frame = (self.frame + 1) & 0x3FF
 
         self.ball_x = X_MIN if hit_left else X_MAX if hit_right else next_x
         if hit_left or hit_right:
@@ -61,7 +62,8 @@ class OrbModel:
     def pixel(self, x, y, bg_mode=0):
         """Colour of visible pixel (x, y) as a 6-bit RRGGBB value."""
         dx, dy = x - self.ball_x, y - self.ball_y
-        ax, ay = abs(dx), abs(dy)
+        ax = dx if dx >= 0 else -dx - 1
+        ay = dy if dy >= 0 else -dy - 1
         if ax < 32 and ay < 32:
             sum_a, sum_b = ax + (ay >> 1), ay + (ax >> 1)
             if ax <= 21 and ay <= 21 and sum_a < 23 and sum_b < 23:
@@ -76,7 +78,7 @@ class OrbModel:
                 )
             if ax <= 24 and ay <= 24 and sum_a < 26 and sum_b < 26:
                 return 0
-        sx = (x + self.frame) & 0x3FF
+        sx = (x + (self.frame & 0x1FF)) & 0x3FF
         sy = (y + (self.frame >> 1)) & 0x3FF
         cx, cy = (sx >> 3) & 63, (sy >> 3) & 63
         if bg_mode == 0:

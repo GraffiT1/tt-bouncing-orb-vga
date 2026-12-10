@@ -26,17 +26,22 @@ The design is fully synchronous to the 25.175 MHz pixel clock:
   the walls. Vertically, a signed 6-bit velocity is increased every second frame (gravity of
   0.5 px/frame^2) and is reset to a fixed upward kick whenever the orb reaches the floor, so the
   bounce never dies out.
-- **Orb renderer** - for every pixel the distance to the orb centre (`|dx|`, `|dy|`) is compared with
-  four linear limits, which gives a 16-sided polygon that looks round at this size without any
+- **Orb renderer** - for every pixel the horizontal and vertical distances to the orb centre are
+  compared with four linear limits, which gives a 16-sided polygon that looks round at this size without any
   multiplier. A second, smaller set of limits separates the black outline from the fill. The fill
   is shaded in three levels according to `dx + dy`, as if lit from the top left.
 - **Backgrounds** - all derived from the beam position plus the frame counter with a few gates:
   Sierpinski triangles (`x & y == 0`), an XOR colour quilt (`x ^ y`), a checkerboard and a calm
-  static gradient.
+  static gradient. The patterns repeat every 512 pixels and the frame counter is 10 bits wide, so
+  the scrolling never jumps.
 - **Sound** - a bounce starts a 6-frame beep. The tone is simply a bit of the line counter
   (about 492 Hz for the floor, about 1.97 kHz for the walls), so no extra divider is needed.
-- **Outputs** - colour and audio are registered, which keeps the pins glitch-free and aligned with
-  the (also registered) sync signals. The *Pause* and *Turbo* inputs pass through two-flop
+- **Reset** - `rst_n` passes through a two-flop synchroniser and is then used as a synchronous
+  reset, so the reset tree is an ordinary register-to-register path.
+- **Pipeline and outputs** - the pixel path is split into two register stages (distances and
+  scrolled coordinates first, shape and colour second) so that it meets timing with margin at the
+  slowest process corner. The sync signals are delayed by the same two clocks, so colour and sync
+  leave the chip aligned and glitch-free. The *Pause* and *Turbo* inputs pass through two-flop
   synchronisers because they affect the game state.
 
 ![The four backgrounds](backgrounds.png)

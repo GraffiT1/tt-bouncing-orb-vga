@@ -3,8 +3,8 @@
  *
  * Drop-in replacement for the hvsync_generator used by the VGA Playground
  * (same module name, ports and timing), rewritten with an explicit synchronous
- * reset on every register so that gate-level simulation starts from a fully
- * defined state.
+ * reset of both counters so that gate-level simulation starts from a fully
+ * defined state. The sync outputs are registered and follow the counters.
  *
  * Copyright (c) 2026 GraffiT1
  * SPDX-License-Identifier: Apache-2.0
@@ -44,20 +44,17 @@ module hvsync_generator (
   wire v_last = (vpos == V_MAX);
 
   always @(posedge clk) begin
+    hsync <= ~((hpos >= H_SYNC_START) && (hpos <= H_SYNC_END));
+    vsync <= ~((vpos >= V_SYNC_START) && (vpos <= V_SYNC_END));
+
     if (reset) begin
-      hpos  <= 10'd0;
-      vpos  <= 10'd0;
-      hsync <= 1'b1;
-      vsync <= 1'b1;
+      hpos <= 10'd0;
+      vpos <= 10'd0;
+    end else if (h_last) begin
+      hpos <= 10'd0;
+      vpos <= v_last ? 10'd0 : vpos + 10'd1;
     end else begin
-      hsync <= ~((hpos >= H_SYNC_START) && (hpos <= H_SYNC_END));
-      vsync <= ~((vpos >= V_SYNC_START) && (vpos <= V_SYNC_END));
-      if (h_last) begin
-        hpos <= 10'd0;
-        vpos <= v_last ? 10'd0 : vpos + 10'd1;
-      end else begin
-        hpos <= hpos + 10'd1;
-      end
+      hpos <= hpos + 10'd1;
     end
   end
 
