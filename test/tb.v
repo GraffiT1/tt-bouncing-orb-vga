@@ -27,8 +27,7 @@ module tb ();
   wire VGND = 1'b0;
 `endif
 
-  // Replace tt_um_example with your module name:
-  tt_um_example user_project (
+  tt_um_graffit1_bouncing_orb user_project (
 
       // Include power ports for the Gate Level test:
 `ifdef GL_TEST
@@ -45,5 +44,13 @@ module tb ();
       .clk    (clk),      // clock
       .rst_n  (rst_n)     // not reset
   );
+
+  // Convenience aliases for the cocotb test (Tiny VGA PMOD + Audio PMOD pinout):
+  wire       hsync = uo_out[7];
+  wire       vsync = uo_out[3];
+  wire [1:0] vga_r = {uo_out[0], uo_out[4]};
+  wire [1:0] vga_g = {uo_out[1], uo_out[5]};
+  wire [1:0] vga_b = {uo_out[2], uo_out[6]};
+  wire       audio = uio_out[7];
 
 endmodule

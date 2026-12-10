@@ -1,8 +1,15 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
 
-# Tiny Tapeout Verilog Project Template
+# Bouncing Orb VGA - a Tiny Tapeout project
+
+A shaded orb bouncing under gravity over four animated VGA backgrounds, with bounce sound effects.
+640x480 @ 60 Hz on the Tiny VGA PMOD, audio on `uio[7]`, one tile.
+
+![Preview](docs/preview.png)
 
 - [Read the documentation for project](docs/info.md)
+- Preview the picture without any tools: `cd test && python model.py`
+- Run the pixel-exact tests: `cd test && make` (needs `iverilog` and `pip install -r requirements.txt`)
 
 ## What is Tiny Tapeout?
 
